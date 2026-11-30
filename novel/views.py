@@ -117,16 +117,34 @@ def api_save_chapter(request, chapter_id):
     if request.method == 'POST':
         chapter = get_object_or_404(Chapter, id=chapter_id, volume__novel__user=request.user)
         data = json.loads(request.body)
+        
+        old_word_count = chapter.word_count  # 记录修改前的字数
+        
         chapter.title = data.get('title', chapter.title)
         chapter.content = data.get('content', chapter.content)
-        chapter.save()
+        chapter.save()  # 此时 chapter.word_count 会更新为新字数
+        
+        # 🌟 核心计算：计算今日新增字数
+        novel = chapter.volume.novel
+        diff = chapter.word_count - old_word_count
+        today = timezone.now().date()
+        
+        # 如果今天还没统计过，重置
+        if novel.last_stat_date != today:
+            novel.daily_word_count = max(0, diff) 
+            novel.last_stat_date = today
+        else:
+            novel.daily_word_count += diff
+            if novel.daily_word_count < 0:
+                novel.daily_word_count = 0 # 防止删字导致负数
+        novel.save()
+        
         return JsonResponse({
             'status': 'success', 
             'word_count': chapter.word_count,
-            'total_words': chapter.volume.novel.total_words
+            'daily_word_count': novel.daily_word_count
         })
     return JsonResponse({'status': 'error'}, status=400)
-
 # ==========================================
 # 8. 卷 / 章节的快速增删
 # ==========================================

@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
-
+from django.utils import timezone
 # 1. 书籍 (Book)
 class Novel(models.Model):
     STATUS_CHOICES = [('ongoing', '连载中'), ('completed', '已完结')]
@@ -12,6 +12,9 @@ class Novel(models.Model):
     status = models.CharField('状态', max_length=20, choices=STATUS_CHOICES, default='ongoing')
     created_at = models.DateTimeField('创建时间', auto_now_add=True)
     updated_at = models.DateTimeField('最后更新时间', auto_now=True)
+      # 🌟 新增：每日字数统计
+    daily_word_count = models.IntegerField('今日码字字数', default=0)
+    last_stat_date = models.DateField('最后统计日期', default=timezone.now)
 
     class Meta:
         verbose_name = '书籍'

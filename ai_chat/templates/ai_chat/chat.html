@@ -6,7 +6,10 @@
     <title>与 {{ agent.name }} 对话</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fira+Code&display=swap" rel="stylesheet">
     
+    <!-- 引入主色提取库 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.0/color-thief.umd.js"></script>
+
+    <!-- Markdown 解析与代码高亮 -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.8/purify.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-light.min.css">
@@ -14,16 +17,17 @@
 
     <style>
         :root {
-            /* 默认高级灰蓝底色 */
-            --bg-color: #f0f4f8; 
+            --bg-color: #f4f7f9; 
             --text-main: #1e293b; 
             --text-muted: #64748b;
             --primary: #0ea5e9;
+            --primary-hover: #0284c7;
             --user-bubble: linear-gradient(135deg, #0ea5e9, #3b82f6);
-            --ai-bubble: rgba(255, 255, 255, 0.75); /* 玻璃拟态 */
+            --ai-bubble: rgba(255, 255, 255, 0.8); 
             --border: rgba(226, 232, 240, 0.8);
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
         
         body { 
             height: 100vh; display: flex; flex-direction: column; 
@@ -32,7 +36,7 @@
             overflow: hidden; position: relative; 
         }
 
-        /* 🌟 特色：动态极光背景光晕 */
+        /* 🌟 动态极光背景光晕 */
         .aurora-bg {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             z-index: 0; pointer-events: none; opacity: 0.6;
@@ -41,40 +45,7 @@
             transition: background 1s ease;
         }
 
-        /* 🌟 左侧立绘展示容器 */
-        .portrait-container {
-            position: fixed;
-            bottom: 0;
-            left: 2%; /* 靠屏幕左侧 */
-            height: 85vh; /* 高度占据屏幕绝大部分 */
-            width: 35vw; /* 宽度自适应 */
-            max-width: 450px;
-            z-index: 1; /* 在极光背景之上，聊天内容之下 */
-            pointer-events: none; /* 鼠标点击穿透，不阻挡底层操作 */
-            display: flex;
-            align-items: flex-end;
-            justify-content: flex-start;
-            /* 底部和左侧渐隐，让立绘自然融入背景 */
-            -webkit-mask-image: linear-gradient(to top, transparent 0%, black 15%);
-            mask-image: linear-gradient(to top, transparent 0%, black 15%);
-            opacity: 0.9;
-            /* 呼吸浮动动画 */
-            animation: breathe 5s ease-in-out infinite alternate;
-        }
-
-        .portrait-container img {
-            max-height: 100%;
-            max-width: 100%;
-            object-fit: contain;
-            filter: drop-shadow(10px 15px 25px rgba(0,0,0,0.15));
-        }
-
-        @keyframes breathe {
-            0% { transform: translateY(0px) scale(1); }
-            100% { transform: translateY(-15px) scale(1.02); }
-        }
-
-        /* 顶部导航栏（悬浮磨砂玻璃） */
+        /* 顶部导航栏 */
         .header { 
             padding: 15px 24px; display: flex; justify-content: space-between; align-items: center; 
             background: rgba(255, 255, 255, 0.6); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
@@ -111,7 +82,6 @@
         /* 消息行 */
         .message-row { 
             display: flex; gap: 16px; max-width: 85%; 
-            /* 呼吸浮现动画 */
             animation: floatUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
         }
         .user-row { align-self: flex-end; flex-direction: row-reverse; }
@@ -130,7 +100,7 @@
             padding: 14px 20px; font-size: 0.95rem; line-height: 1.7; 
             word-wrap: break-word; border-radius: 16px; position: relative;
         }
-        /* 用户：深蓝渐变+白字 */
+        /* 用户：渐变+白字 */
         .user-row .bubble { 
             background: var(--user-bubble); 
             color: #ffffff; 
@@ -190,11 +160,6 @@
             to { opacity: 1; transform: translateY(0) scale(1); } 
         }
 
-        /* 屏幕宽度小于 1100px 时（如平板或小窗口），隐藏立绘以防遮挡聊天内容 */
-        @media (max-width: 1100px) {
-            .portrait-container { display: none; }
-        }
-
         @media (max-width: 600px) { 
             .message-row { max-width: 95%; } 
             .input-box { border-radius: 16px; padding: 6px 8px 6px 15px; }
@@ -206,13 +171,6 @@
 
     <!-- 极光背景层 -->
     <div class="aurora-bg" id="aurora-bg"></div>
-
-    <!-- 🌟 左侧立绘层 (仅在存在立绘且屏幕够宽时显示) -->
-    {% if agent.portrait %}
-    <div class="portrait-container">
-        <img src="{{ agent.portrait.url }}" alt="{{ agent.name }}">
-    </div>
-    {% endif %}
 
     <div class="header">
         <div class="header-left">
@@ -246,7 +204,7 @@
 
     <div class="input-wrapper">
         <div class="input-box">
-            <textarea id="msg-input" rows="1" placeholder="发消息..."></textarea>
+            <textarea id="msg-input" rows="1" placeholder="发消息... (Shift + Enter 换行)"></textarea>
             <button id="send-btn" class="send-btn">发送</button>
         </div>
     </div>
@@ -261,6 +219,7 @@
             }
         });
 
+        // 渲染历史消息的 Markdown
         document.querySelectorAll('.markdown-body').forEach(el => {
             el.innerHTML = DOMPurify.sanitize(marked.parse(el.innerText));
             el.querySelectorAll('pre code').forEach((block) => { hljs.highlightElement(block); });
@@ -315,16 +274,41 @@
             return row.querySelector('.bubble');
         }
 
-        async function sendMessage() {
-            const text = msgInput.value.trim();
-            if (!text) return;
+        // 🌟 3. 多句拆分渲染
+        async function processAIReply(replyText) {
+            const sentences = replyText.split('[SPLIT]').filter(s => s.trim() !== '');
+            
+            for (let i = 0; i < sentences.length; i++) {
+                if (i > 0) {
+                    typingStatus.classList.add('active'); 
+                    // 多条消息之间模拟 1~2 秒的延迟
+                    const delay = Math.floor(Math.random() * 1000) + 1000; 
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    typingStatus.classList.remove('active');
+                }
+                
+                const aiBubble = appendMessage('ai', '');
+                aiBubble.innerHTML = DOMPurify.sanitize(marked.parse(sentences[i]));
+                aiBubble.querySelectorAll('pre code').forEach((block) => { hljs.highlightElement(block); });
+                chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
+                
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+        }
 
-            msgInput.value = '';
-            msgInput.style.height = 'auto';
+        // 🌟 4. 发送消息逻辑
+        async function sendMessage(isAutoTriggered = false, sysMsg = "") {
+            const text = isAutoTriggered ? sysMsg : msgInput.value.trim();
+            if (!text && !isAutoTriggered) return;
+
+            if (!isAutoTriggered) {
+                msgInput.value = '';
+                msgInput.style.height = 'auto';
+                appendMessage('user', text); 
+            }
+            
             sendBtn.disabled = true;
-
-            appendMessage('user', text);
-            typingStatus.classList.add('active');
+            typingStatus.classList.add('active'); 
 
             try {
                 const response = await fetch('/ai/send/', {
@@ -336,37 +320,51 @@
                 const data = await response.json();
 
                 if (data.status === 'success') {
-                    // 🌟 真人思考延迟（1秒 + 每字30毫秒，最大4.5秒）
-                    let delay = 1000 + (data.reply.length * 30);
-                    delay = Math.min(delay, 4500); 
-
-                    setTimeout(() => {
-                        typingStatus.classList.remove('active');
-                        
-                        const aiBubble = appendMessage('ai', '');
-                        aiBubble.innerHTML = DOMPurify.sanitize(marked.parse(data.reply));
-                        aiBubble.querySelectorAll('pre code').forEach((block) => { hljs.highlightElement(block); });
-                        
-                        chatContainer.scrollTo({ top: chatContainer.scrollHeight, behavior: 'smooth' });
-                        
-                        sendBtn.disabled = false;
-                        msgInput.focus();
-                    }, delay);
-
+                    typingStatus.classList.remove('active');
+                    // 触发多段渲染
+                    await processAIReply(data.reply);
                 } else {
                     typingStatus.classList.remove('active');
                     appendMessage('ai', `<span style="color:#ef4444;">[出错了]: ${data.message}</span>`);
-                    sendBtn.disabled = false;
-                    msgInput.focus();
                 }
             } catch (err) {
                 typingStatus.classList.remove('active');
                 appendMessage('ai', '<span style="color:#ef4444;">网络异常，请稍后再试。</span>');
+            } finally {
                 sendBtn.disabled = false;
                 msgInput.focus();
+                resetIdleTimer();
             }
         }
 
+        // 🌟 5. 主动触发对话的定时器 (3分钟闲置)
+        let idleTimer = null;
+        function resetIdleTimer() {
+            if (idleTimer) clearTimeout(idleTimer);
+            
+            idleTimer = setTimeout(() => {
+                // 如果当前没有在加载或发送中，就触发主动聊天
+                if (!sendBtn.disabled) { 
+                    const sysCmd = "[系统指令：用户已经很久没说话了，可能去忙了。请你主动找一个有趣的话题、问候或者发个表情包，打破沉默。请保持你的角色性格。]";
+                    sendMessage(true, sysCmd); 
+                }
+            }, 180000); // 3 分钟
+        }
+
+        // 页面加载完成，启动倒计时
+        document.addEventListener('DOMContentLoaded', () => {
+            resetIdleTimer();
+        });
+
+        // 用户操作时重置倒计时
+        msgInput.addEventListener('input', resetIdleTimer);
+        
+        sendBtn.addEventListener('click', () => sendMessage());
+        msgInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+
+        // 清空聊天
         function clearChat() {
             if(confirm("确定要清空所有聊天记录吗？")) {
                 fetch(`/ai/clear/${agentId}/`, {
@@ -377,11 +375,6 @@
                 });
             }
         }
-
-        sendBtn.addEventListener('click', sendMessage);
-        msgInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-        });
     </script>
 </body>
 </html>
